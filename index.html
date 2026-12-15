@@ -68,12 +68,20 @@
   .trong { padding: 40px; text-align: center; color: var(--phu); }
   footer { padding: 6px 22px 22px; color: var(--phu); font-size: 12px; }
   footer a { color: inherit; font-weight: 600; }
+  .fb-nut { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 7px; background: #1877f2; color: #fff; text-decoration: none; font-weight: 600; font-size: 13px; padding: 7px 14px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 8px rgba(24,119,242,.3); transition: transform .15s, background .15s; }
+  .fb-nut:hover { background: #0f66d8; transform: translateY(-1px); }
+  .lam-quen { margin: 4px 16px 10px; padding: 16px 18px; background: linear-gradient(135deg, #eef4ff, #ffffff 70%); border: 1px solid #cfe0fb; border-radius: 12px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .lam-quen .loi { flex: 1; min-width: 220px; }
+  .lam-quen b { color: var(--chu); font-size: 15px; display: block; margin-bottom: 3px; }
+  .lam-quen p { margin: 0; color: var(--phu); font-size: 13px; }
+  .lam-quen .fb-nut { margin-left: 0; font-size: 14px; padding: 9px 18px; }
   .tkb-cuon { overflow-x: auto; }
   .tkb { min-width: 760px; }
   .bang-cuon { overflow-x: auto; }
   @media (max-width: 900px) {
     main { grid-template-columns: 1fr; padding: 10px; }
     header { flex-direction: column; gap: 2px; }
+    .fb-nut { margin: 6px 0 0; align-self: flex-start; }
   }
   .toast { position: fixed; bottom: 18px; right: 18px; background: #1f1f1c; color: #fff; padding: 10px 14px; border-radius: 8px; display: none; }
 </style>
@@ -82,6 +90,7 @@
 <header>
   <h1>Xếp lịch học DTU</h1>
   <span>Công cụ không chính thức · dữ liệu công khai từ courses.duytan.edu.vn · không cần đăng nhập</span>
+  <a class="fb-nut" href="https://www.facebook.com/share/1ADZ9v29LL/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M14 8.5V6.8c0-.8.5-1.3 1.4-1.3H17V2.2c-.3 0-1.4-.2-2.6-.2-2.7 0-4.4 1.6-4.4 4.6v1.9H7v3.6h3V22h4v-10h2.9l.5-3.5H14z"/></svg>Kết bạn với mình</a>
 </header>
 <main>
   <aside>
@@ -141,10 +150,16 @@
     </div>
   </section>
 </main>
+<section class="lam-quen">
+  <div class="loi">
+    <b>👋 Chào bạn, mình là người làm trang này!</b>
+    <p>Rất vui được làm quen với các bạn DTU. Cần hỗ trợ, góp ý tính năng hay báo lỗi, cứ nhắn mình qua Facebook nhé.</p>
+  </div>
+  <a class="fb-nut" href="https://www.facebook.com/share/1ADZ9v29LL/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M14 8.5V6.8c0-.8.5-1.3 1.4-1.3H17V2.2c-.3 0-1.4-.2-2.6-.2-2.7 0-4.4 1.6-4.4 4.6v1.9H7v3.6h3V22h4v-10h2.9l.5-3.5H14z"/></svg>Nhắn tin / Kết bạn</a>
+</section>
 <footer>Công cụ do sinh viên tự làm, <b>không phải</b> trang chính thức của Đại học Duy Tân và không liên kết với trường.
 Số chỗ có thể chậm vài phút so với trang trường — luôn kiểm tra lại trên trang chính thức trước khi đăng ký.
-Trang không hỏi và không lưu tài khoản/mật khẩu của bạn; kế hoạch chỉ lưu trên trình duyệt của bạn.<br>
-Cần hỗ trợ? Liên hệ qua <a href="https://www.facebook.com/share/1ADZ9v29LL/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer">Facebook</a>.</footer>
+Trang không hỏi và không lưu tài khoản/mật khẩu của bạn; kế hoạch chỉ lưu trên trình duyệt của bạn.</footer>
 <div class="toast" id="toast"></div>
 
 <script>
