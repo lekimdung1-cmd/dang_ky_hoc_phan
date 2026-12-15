@@ -23,3 +23,6 @@ Lưu ý gói miễn phí: không có ai truy cập 15 phút thì server "ngủ",
 ## Bảo vệ server của trường
 - Cache dùng chung: danh mục 6 giờ, lịch lớp 10 phút ("Làm mới" chỉ tải lại khi dữ liệu cũ hơn 2 phút).
 - Mọi yêu cầu tới trường xếp hàng, cách nhau ≥ 0,7 giây; mỗi IP tối đa 40 lượt tra môn / 10 phút; tối đa 15 môn / lần.
+
+## Hỗ trợ
+Cần hỗ trợ thì liên hệ qua Facebook: https://www.facebook.com/share/1ADZ9v29LL/?mibextid=wwXIfr
