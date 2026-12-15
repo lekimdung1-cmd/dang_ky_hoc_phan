@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xếp lịch học DTU (không chính thức)</title>
+<style>
+  :root {
+    --nen: #f6f5f2; --the: #ffffff; --vien: #e2e0da; --chu: #1f1f1c; --phu: #6b6a64;
+    --nhan: #b3261e; --nhan-nhat: #fbeceb; --tot: #1e7a46; --canh: #b26a00;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--nen); color: var(--chu); }
+  header { padding: 14px 22px; background: var(--the); border-bottom: 1px solid var(--vien); display: flex; align-items: baseline; gap: 14px; }
+  header h1 { font-size: 18px; margin: 0; }
+  header span { color: var(--phu); font-size: 13px; }
+  main { display: grid; grid-template-columns: 330px 1fr; gap: 16px; padding: 16px; align-items: start; }
+  .the { background: var(--the); border: 1px solid var(--vien); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .the h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--phu); margin: 0 0 10px; }
+  label { display: block; font-size: 13px; color: var(--phu); margin: 8px 0 4px; }
+  select, textarea, input[type=number] { width: 100%; font: inherit; padding: 7px 9px; border: 1px solid var(--vien); border-radius: 7px; background: #fff; }
+  textarea { min-height: 110px; resize: vertical; font-family: Consolas, monospace; }
+  button { font: inherit; border: 1px solid var(--vien); background: #fff; border-radius: 7px; padding: 7px 12px; cursor: pointer; }
+  button:hover { border-color: #b9b6ad; }
+  button.chinh { background: var(--nhan); border-color: var(--nhan); color: #fff; font-weight: 600; }
+  button.chinh:hover { background: #962019; }
+  button:disabled { opacity: .5; cursor: default; }
+  .hang { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .hang > * { flex: 1; }
+  .nho { font-size: 12px; color: var(--phu); }
+  .loi { color: var(--nhan); font-size: 13px; white-space: pre-line; }
+  .ds-mon div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--vien); font-size: 13px; }
+  .ds-mon div:last-child { border: 0; font-weight: 600; }
+  /* nút 3 trạng thái */
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12.5px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--vien); background: #fff; cursor: pointer; user-select: none; }
+  .chip[data-m="1"] { background: #fff4e0; border-color: #e7b766; color: #7a4a00; }
+  .chip[data-m="2"] { background: var(--nhan-nhat); border-color: #e39a95; color: var(--nhan); text-decoration: line-through; }
+  .chu-giai { display: flex; gap: 10px; margin-top: 6px; font-size: 11.5px; color: var(--phu); }
+  /* thanh phương án */
+  .thanh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .thanh .tt { font-weight: 600; }
+  .diem { font-size: 12px; color: var(--phu); }
+  /* thời khoá biểu */
+  .tkb { display: grid; grid-template-columns: 54px repeat(7, 1fr); border: 1px solid var(--vien); border-radius: 10px; overflow: hidden; background: #fff; }
+  .tkb .dau { background: #f1efe9; text-align: center; font-weight: 600; padding: 6px 0; border-bottom: 1px solid var(--vien); font-size: 13px; }
+  .cot-gio, .cot-ngay { position: relative; border-left: 1px solid var(--vien); }
+  .cot-gio { border-left: 0; }
+  .moc { position: absolute; left: 0; right: 0; border-top: 1px solid #eeece6; font-size: 11px; color: var(--phu); padding-left: 4px; }
+  .khoi { position: absolute; border-radius: 6px; padding: 3px 5px; font-size: 11.5px; line-height: 1.25; overflow: hidden; border: 1px solid rgba(0,0,0,.12); color: #1d1d1b; }
+  .khoi b { display: block; font-size: 12px; }
+  .khoi .mo { opacity: .75; }
+  .khoi.canh { outline: 2px dashed var(--canh); outline-offset: -2px; }
+  /* bảng chọn lớp */
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--vien); vertical-align: top; }
+  th { font-size: 12px; color: var(--phu); font-weight: 600; background: #f8f7f4; }
+  .mau { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .ma { font-family: Consolas, monospace; font-size: 12.5px; }
+  .du-phong .ma { display: block; color: var(--phu); }
+  .khoa { font-size: 11px; color: var(--tot); margin-left: 4px; }
+  .doi-list { margin-top: 6px; border: 1px solid var(--vien); border-radius: 8px; max-height: 260px; overflow: auto; }
+  .doi-list div { padding: 6px 8px; border-bottom: 1px solid #f0eee8; cursor: pointer; font-size: 12.5px; }
+  .doi-list div:hover { background: #f6f5f2; }
+  .doi-list div.xau { color: var(--phu); }
+  .doi-list div.dang { background: #eef7f1; }
+  .nhan-ok { color: var(--tot); } .nhan-x { color: var(--nhan); } .nhan-c { color: var(--canh); }
+  .trong { padding: 40px; text-align: center; color: var(--phu); }
+  footer { padding: 6px 22px 22px; color: var(--phu); font-size: 12px; }
+  .tkb-cuon { overflow-x: auto; }
+  .tkb { min-width: 760px; }
+  .bang-cuon { overflow-x: auto; }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; padding: 10px; }
+    header { flex-direction: column; gap: 2px; }
+  }
+  .toast { position: fixed; bottom: 18px; right: 18px; background: #1f1f1c; color: #fff; padding: 10px 14px; border-radius: 8px; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Xếp lịch học DTU</h1>
+  <span>Công cụ không chính thức · dữ liệu công khai từ courses.duytan.edu.vn · không cần đăng nhập</span>
+</header>
+<main>
+  <aside>
+    <section class="the">
+      <h2>1. Học kỳ & môn học</h2>
+      <div class="hang">
+        <div><label>Năm học</label><select id="namHoc"></select></div>
+        <div><label>Học kỳ</label><select id="hocKy"></select></div>
+      </div>
+      <label>Các môn (mỗi dòng một môn, vd: ENG 357)</label>
+      <textarea id="dsMon" placeholder="ENG 357&#10;CS 211&#10;PHY 101"></textarea>
+      <div class="hang" style="margin-top:8px">
+        <button class="chinh" id="btnLay">Lấy lịch lớp</button>
+        <button id="btnLamMoi" title="Bỏ qua dữ liệu đã lưu, tải lại số chỗ mới nhất">Làm mới</button>
+      </div>
+      <div id="trangThai" class="nho" style="margin-top:8px"></div>
+      <div id="loiLay" class="loi"></div>
+      <div id="dsMonDaLay" class="ds-mon" style="margin-top:8px"></div>
+    </section>
+
+    <section class="the">
+      <h2>2. Điều kiện</h2>
+      <div class="nho">Bấm để đổi: bình thường → <b>hạn chế</b> (tránh nếu được) → <b>không học</b></div>
+      <label>Khung giờ</label>
+      <div class="chip-wrap" id="dkGio"></div>
+      <label>Ngày</label>
+      <div class="chip-wrap" id="dkNgay"></div>
+      <label>Cơ sở (hiện sau khi lấy lịch)</label>
+      <div class="chip-wrap" id="dkCoSo"><span class="nho">—</span></div>
+      <div class="chu-giai"><span class="chip" data-m="1">hạn chế</span><span class="chip" data-m="2">không học</span></div>
+      <label style="display:flex;gap:6px;align-items:center;color:var(--chu)"><input type="checkbox" id="boHetCho" checked> Bỏ qua lớp hết chỗ</label>
+      <label style="display:flex;gap:6px;align-items:center;color:var(--chu)"><input type="checkbox" id="itNgay" checked> Ưu tiên ít ngày lên trường</label>
+      <div class="hang">
+        <div><label>Số mã dự phòng / môn</label><input type="number" id="soDuPhong" min="0" max="5" value="2"></div>
+      </div>
+    </section>
+  </aside>
+
+  <section>
+    <div class="the">
+      <div class="thanh">
+        <button id="btnTruoc">‹</button>
+        <span class="tt" id="ttPhuongAn">Chưa có phương án</span>
+        <button id="btnSau">›</button>
+        <span class="diem" id="diemPA"></span>
+        <span style="flex:1"></span>
+        <label style="margin:0">Xem tuần</label>
+        <select id="xemTuan" style="width:auto"><option value="">Tất cả</option></select>
+        <button class="chinh" id="btnLuu" disabled title="Tải về ma_mon.txt và ma_du_phong.txt, đồng thời ghi nhớ kế hoạch trên trình duyệt này">Tải mã</button>
+      </div>
+      <div id="tkb" class="tkb-cuon"><div class="trong">Nhập môn học và bấm “Lấy lịch lớp”.</div></div>
+    </div>
+
+    <div class="the">
+      <h2>Lớp đã chọn</h2>
+      <div id="bangChon" class="nho bang-cuon">—</div>
+    </div>
+  </section>
+</main>
+<footer>Công cụ do sinh viên tự làm, <b>không phải</b> trang chính thức của Đại học Duy Tân và không liên kết với trường.
+Số chỗ có thể chậm vài phút so với trang trường — luôn kiểm tra lại trên trang chính thức trước khi đăng ký.
+Trang không hỏi và không lưu tài khoản/mật khẩu của bạn; kế hoạch chỉ lưu trên trình duyệt của bạn.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const THU = ["T2","T3","T4","T5","T6","T7","CN"];
+const MAU = ["#f7c9c4","#c8dff5","#cdebd3","#f9e2b3","#ddd1f3","#c6ebe8","#f5cfe6","#e3e7c1","#f3d6c1","#d4dbe6"];
+const GIO_BD = 7*60, GIO_KT = 21*60 + 30, PX_PHUT = 0.9;
+
+const dk = {
+  gio: { sang7: 0, toi: 0 },          // 0 bình thường, 1 hạn chế, 2 không học
+  ngay: Object.fromEntries(THU.map(t => [t, 0])),
+  coSo: {},
+};
+let MON = [];          // dữ liệu từng môn từ server
+let CHUA_MO = [];      // môn trường chưa mở lớp
+let PA = [];           // danh sách phương án (mảng index phương án theo môn)
+let paHienTai = 0;
+let chonTay = {};      // ma_mon -> ma_dk do người dùng khoá bằng nút Đổi
+let dangMoDoi = null;
+
+const $ = id => document.getElementById(id);
+const api = async (url, opt) => {
+  const r = await fetch(url, opt);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.loi || r.statusText);
+  return j;
+};
+const toast = (t) => { const e = $("toast"); e.textContent = t; e.style.display = "block"; setTimeout(() => e.style.display = "none", 2600); };
+const hm = p => `${String(Math.floor(p/60)).padStart(2,"0")}:${String(p%60).padStart(2,"0")}`;
+
+/* ---------------- điều kiện (chip 3 trạng thái) ---------------- */
+function veChip(el, nhan, getM, setM) {
+  const c = document.createElement("span");
+  c.className = "chip"; c.textContent = nhan; c.dataset.m = getM();
+  c.onclick = () => { setM((getM() + 1) % 3); c.dataset.m = getM(); tinhLai(); };
+  el.appendChild(c);
+}
+function veDieuKien() {
+  $("dkGio").innerHTML = "";
+  veChip($("dkGio"), "Ca 7h sáng", () => dk.gio.sang7, v => dk.gio.sang7 = v);
+  veChip($("dkGio"), "Buổi tối (từ 17h)", () => dk.gio.toi, v => dk.gio.toi = v);
+  $("dkNgay").innerHTML = "";
+  THU.forEach(t => veChip($("dkNgay"), t, () => dk.ngay[t], v => dk.ngay[t] = v));
+  const cs = [...new Set(MON.flatMap(m => m.phuong_an.flatMap(p => p.buoi.map(b => b.dia_diem))).values())].filter(Boolean).sort();
+  $("dkCoSo").innerHTML = cs.length ? "" : '<span class="nho">—</span>';
+  cs.forEach(x => { if (!(x in dk.coSo)) dk.coSo[x] = 0; veChip($("dkCoSo"), x, () => dk.coSo[x], v => dk.coSo[x] = v); });
+}
+
+/* ---------------- đánh giá phương án ---------------- */
+function viPhamBuoi(b) {       // trả về [mức cao nhất, lý do]
+  const ly = [];
+  let muc = 0;
+  const add = (m, t) => { if (m) { muc = Math.max(muc, m); ly.push(t); } };
+  if (b.bd < 8*60) add(dk.gio.sang7, `${b.thu} ${hm(b.bd)}`);
+  if (b.bd >= 17*60) add(dk.gio.toi, `tối ${b.thu}`);
+  add(dk.ngay[b.thu] || 0, b.thu);
+  add(dk.coSo[b.dia_diem] || 0, b.dia_diem);
+  return [muc, ly];
+}
+function danhGiaLop(p) {       // {cam: bool, phat: số điểm phạt, ly: []}
+  let cam = false, phat = 0; const ly = [];
+  if (p.het_cho) { if ($("boHetCho").checked) cam = true; else phat += 40; ly.push("hết chỗ"); }
+  for (const b of p.buoi) {
+    const [m, l] = viPhamBuoi(b);
+    if (m === 2) cam = true;
+    if (m === 1) phat += 10;
+    ly.push(...l);
+  }
+  return { cam, phat, ly: [...new Set(ly)] };
+}
+function trung(p1, p2) {
+  for (const a of p1.buoi) for (const b of p2.buoi) {
+    if (a.thu !== b.thu || a.bd >= b.kt || b.bd >= a.kt) continue;
+    const s = new Set(a.tuan);
+    if (b.tuan.some(w => s.has(w))) return `${a.thu} ${a.gio}`;
+  }
+  return null;
+}
+
+/* ---------------- tìm phương án (quay lui + cắt nhánh) ---------------- */
+function timPhuongAn() {
+  const K = 40;
+  const ung = MON.map((m) => {
+    let ds = m.phuong_an.map((p, i) => ({ i, p, d: danhGiaLop(p) }));
+    if (chonTay[m.ma]) ds = ds.filter(x => x.p.ma_dk === chonTay[m.ma]);
+    else ds = ds.filter(x => !x.d.cam);
+    return ds.sort((a, b) => a.d.phat - b.d.phat);
+  });
+  const rong = ung.findIndex(u => !u.length);
+  if (rong >= 0) return { loi: `Môn ${MON[rong].ma} không còn lớp nào thoả điều kiện.` };
+
+  const thuTu = MON.map((_, i) => i).sort((a, b) => ung[a].length - ung[b].length);
+  const ketQua = [];
+  const chon = new Array(MON.length);
+  let nut = 0;
+  const diemNgay = (ds) => {
+    if (!$("itNgay").checked) return 0;
+    const ngay = new Set(ds.flatMap(x => x.p.buoi.map(b => b.thu)));
+    return ngay.size * 4;
+  };
+  function di(k, phat) {
+    if (++nut > 300000) return;
+    if (ketQua.length >= K && phat >= ketQua[ketQua.length - 1].diem) return;
+    if (k === thuTu.length) {
+      const ds = thuTu.map(i => chon[i]);
+      const diem = phat + diemNgay(ds);
+      ketQua.push({ chon: MON.map((_, i) => chon[i].i), diem });
+      ketQua.sort((a, b) => a.diem - b.diem);
+      if (ketQua.length > K) ketQua.pop();
+      return;
+    }
+    const mi = thuTu[k];
+    for (const x of ung[mi]) {
+      let ok = true;
+      for (let j = 0; j < k; j++) if (trung(x.p, chon[thuTu[j]].p)) { ok = false; break; }
+      if (!ok) continue;
+      chon[mi] = x;
+      di(k + 1, phat + x.d.phat);
+    }
+  }
+  di(0, 0);
+  if (!ketQua.length) return { loi: "Không xếp được lịch không trùng giờ với các điều kiện hiện tại.\nThử nới lỏng điều kiện (đổi “không học” thành “hạn chế”), bỏ khoá lớp, hoặc bỏ tick “Bỏ qua lớp hết chỗ”." };
+  return { ds: ketQua };
+}
+
+function duPhong(mi, chonHienTai) {
+  const n = +$("soDuPhong").value || 0;
+  const m = MON[mi];
+  return m.phuong_an
+    .map((p, i) => ({ p, i, d: danhGiaLop(p) }))
+    .filter(x => x.i !== chonHienTai[mi] && !x.d.cam)
+    .filter(x => MON.every((_, j) => j === mi || !trung(x.p, MON[j].phuong_an[chonHienTai[j]])))
+    .sort((a, b) => a.d.phat - b.d.phat)
+    .slice(0, n);
+}
+
+/* ---------------- hiển thị ---------------- */
+function tinhLai() {
+  if (!MON.length) { PA = []; veTKB(null, CHUA_MO.length ? "Các môn đã nhập đều chưa mở lớp." : "Nhập môn học và bấm “Lấy lịch lớp”."); veBang(null); return; }
+  const kq = timPhuongAn();
+  if (kq.loi) { PA = []; paHienTai = 0; veTKB(null, kq.loi); veBang(null); return; }
+  PA = kq.ds; paHienTai = 0; hienPA();
+}
+function hienPA() {
+  const pa = PA[paHienTai];
+  $("ttPhuongAn").textContent = `Phương án ${paHienTai + 1} / ${PA.length}`;
+  $("diemPA").textContent = pa.diem ? `điểm phạt ${pa.diem} (càng thấp càng tốt)` : "thoả mọi điều kiện";
+  $("btnLuu").disabled = false;
+  veTKB(pa.chon); veBang(pa.chon);
+}
+function veTKB(chon, loi) {
+  const el = $("tkb");
+  if (!chon) { el.innerHTML = `<div class="trong loi">${loi || ""}</div>`; $("ttPhuongAn").textContent = "Không có phương án"; $("diemPA").textContent = ""; $("btnLuu").disabled = true; return; }
+  const tuan = $("xemTuan").value ? +$("xemTuan").value : null;
+  const cao = (GIO_KT - GIO_BD) * PX_PHUT;
+  let html = `<div class="tkb"><div class="dau"></div>${THU.map(t => `<div class="dau">${t === "CN" ? "CN" : "Thứ " + t.slice(1)}</div>`).join("")}`;
+  html += `<div class="cot-gio" style="height:${cao}px">`;
+  for (let p = GIO_BD; p <= GIO_KT; p += 60) html += `<div class="moc" style="top:${(p - GIO_BD) * PX_PHUT}px">${hm(p)}</div>`;
+  html += `</div>`;
+  for (const t of THU) {
+    let khoi = [];
+    chon.forEach((pi, mi) => {
+      const p = MON[mi].phuong_an[pi];
+      p.buoi.forEach(b => {
+        if (b.thu !== t) return;
+        if (tuan && !b.tuan.includes(tuan)) return;
+        khoi.push({ b, mi, p });
+      });
+    });
+    // chia làn cho các khối chồng giờ (khác tuần)
+    khoi.sort((a, b) => a.b.bd - b.b.bd);
+    const lan = [];
+    khoi.forEach(k => { let l = lan.findIndex(e => e <= k.b.bd); if (l < 0) { l = lan.length; lan.push(0); } lan[l] = k.b.kt; k.lan = l; });
+    const soLan = Math.max(1, lan.length);
+    html += `<div class="cot-ngay" style="height:${cao}px">`;
+    for (let p = GIO_BD; p <= GIO_KT; p += 60) html += `<div class="moc" style="top:${(p - GIO_BD) * PX_PHUT}px"></div>`;
+    for (const k of khoi) {
+      const { b, mi } = k;
+      const [vp] = viPhamBuoi(b);
+      const top = (b.bd - GIO_BD) * PX_PHUT, h = (b.kt - b.bd) * PX_PHUT;
+      const w = 100 / soLan;
+      html += `<div class="khoi ${vp ? "canh" : ""}" title="${MON[mi].ma} ${b.ten_lop}\n${b.gio} · phòng ${b.phong}\n${b.dia_diem}\nTuần học: ${b.tuan.join(", ")}" style="top:${top}px;height:${h - 2}px;left:calc(${k.lan * w}% + 2px);width:calc(${w}% - 4px);background:${MAU[mi % MAU.length]}">
+        <b>${MON[mi].ma} <span class="mo">${b.loai}</span></b>${b.gio}<br><span class="mo">${b.phong} · ${b.dia_diem}</span><br><span class="mo">tuần ${b.tuan.length ? b.tuan[0] + "-" + b.tuan[b.tuan.length-1] : "?"}</span></div>`;
+    }
+    html += `</div>`;
+  }
+  el.innerHTML = html + `</div>`;
+}
+function veBang(chon) {
+  const el = $("bangChon");
+  if (!chon) { el.innerHTML = "—"; return; }
+  let tc = 0;
+  let html = `<table><tr><th>Môn</th><th>Lớp</th><th>Mã đăng ký</th><th>Lịch</th><th>Chỗ còn</th><th>Dự phòng</th><th></th></tr>`;
+  chon.forEach((pi, mi) => {
+    const m = MON[mi], p = m.phuong_an[pi];
+    tc += m.tin_chi;
+    const dp = duPhong(mi, chon);
+    html += `<tr>
+      <td><span class="mau" style="background:${MAU[mi % MAU.length]}"></span><b>${m.ma}</b><br><span class="nho">${m.ten} · ${m.tin_chi} TC</span></td>
+      <td>${p.ten_lop}${chonTay[m.ma] ? '<span class="khoa">● đã khoá</span>' : ""}<br><span class="nho">${p.giang_vien}</span></td>
+      <td class="ma">${p.ma_dk}</td>
+      <td class="nho">${p.buoi.map(b => `${b.thu} ${b.gio} · ${b.dia_diem}`).join("<br>")}</td>
+      <td class="nho">${p.cho_con}</td>
+      <td class="du-phong">${dp.length ? dp.map(x => `<span class="ma" title="${x.p.ten_lop}">${x.p.ma_dk}</span>`).join("") : '<span class="nho nhan-c">không có</span>'}</td>
+      <td><button onclick="moDoi(${mi})">Đổi</button>${chonTay[m.ma] ? ` <button onclick="boKhoa(${mi})" title="Để tool tự chọn lại">Bỏ khoá</button>` : ""}</td>
+    </tr>`;
+    if (dangMoDoi === mi) html += `<tr><td colspan="7">${danhSachDoi(mi, chon)}</td></tr>`;
+  });
+  html += `<tr><td colspan="7"><b>Tổng: ${chon.length} môn · ${tc} tín chỉ</b>${CHUA_MO.length ? ` <span class="nhan-c">· chưa mở lớp: ${CHUA_MO.map(m => m.ma).join(", ")}</span>` : ""}</td></tr></table>`;
+  el.innerHTML = html;
+}
+function danhSachDoi(mi, chon) {
+  const m = MON[mi];
+  const ds = m.phuong_an.map((p, i) => {
+    const d = danhGiaLop(p);
+    let tr = null;
+    MON.forEach((_, j) => { if (j !== mi && !tr) { const t = trung(p, MON[j].phuong_an[chon[j]]); if (t) tr = `trùng ${MON[j].ma} (${t})`; } });
+    return { p, i, d, tr };
+  }).sort((a, b) => (!!a.tr - !!b.tr) || (a.d.cam - b.d.cam) || (a.d.phat - b.d.phat));
+  return `<div class="nho">Chọn lớp khác cho ${m.ma} — lớp trùng giờ vẫn chọn được, tool sẽ xếp lại các môn khác:</div><div class="doi-list">` +
+    ds.map(x => {
+      const nhan = x.tr ? `<span class="nhan-x">${x.tr}</span>` : x.d.cam ? `<span class="nhan-x">vi phạm: ${x.d.ly.join(", ")}</span>` :
+        x.d.ly.length ? `<span class="nhan-c">hạn chế: ${x.d.ly.join(", ")}</span>` : `<span class="nhan-ok">phù hợp</span>`;
+      return `<div class="${x.tr || x.d.cam ? "xau" : ""} ${x.i === chon[mi] ? "dang" : ""}" onclick="chonLop(${mi}, '${x.p.ma_dk}')">
+        <span class="ma">${x.p.ma_dk}</span> · ${x.p.ten_lop} · ${x.p.buoi.map(b => `${b.thu} ${b.gio}`).join(", ")} · chỗ: ${x.p.cho_con} — ${nhan}</div>`;
+    }).join("") + `</div>`;
+}
+window.moDoi = (mi) => { dangMoDoi = dangMoDoi === mi ? null : mi; veBang(PA[paHienTai].chon); };
+window.chonLop = (mi, ma) => { chonTay[MON[mi].ma] = ma; dangMoDoi = null; tinhLai(); };
+window.boKhoa = (mi) => { delete chonTay[MON[mi].ma]; tinhLai(); };
+
+function capNhatTuan() {
+  const ds = [...new Set(MON.flatMap(m => m.phuong_an.flatMap(p => p.buoi.flatMap(b => b.tuan))))].sort((a, b) => a - b);
+  const cu = $("xemTuan").value;
+  $("xemTuan").innerHTML = `<option value="">Tất cả</option>` + ds.map(w => `<option value="${w}">Tuần ${w}</option>`).join("");
+  $("xemTuan").value = cu;
+}
+
+/* ---------------- tải dữ liệu ---------------- */
+async function napNamHoc() {
+  const ds = await api("/api/nam_hoc");
+  $("namHoc").innerHTML = ds.map(x => `<option value="${x.id}">${x.ten}</option>`).join("");
+  await napHocKy();
+}
+async function napHocKy() {
+  const ds = await api("/api/hoc_ky?nam_hoc=" + $("namHoc").value);
+  $("hocKy").innerHTML = ds.map(x => `<option value="${x.id}">${x.ten}</option>`).join("");
+}
+async function layLich(lamMoi) {
+  const dsMa = [...new Set($("dsMon").value.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean))];
+  if (!dsMa.length) { $("loiLay").textContent = "Chưa nhập môn nào."; return; }
+  if (dsMa.length > 15) { $("loiLay").textContent = "Tối đa 15 môn mỗi lần."; return; }
+  $("btnLay").disabled = $("btnLamMoi").disabled = true;
+  $("loiLay").textContent = "";
+  const moi = [], loi = [], chuaMo = [];
+  for (const [i, ma] of dsMa.entries()) {
+    $("trangThai").textContent = `Đang lấy ${ma} (${i + 1}/${dsMa.length})...`;
+    try {
+      const m = await api(`/api/mon?ma=${encodeURIComponent(ma)}&nam_hoc=${$("namHoc").value}&hoc_ky=${$("hocKy").value}${lamMoi ? "&lam_moi=1" : ""}`);
+      if (m.chua_mo || !m.phuong_an.length) chuaMo.push(m);
+      else moi.push(m);
+    } catch (e) { loi.push(`${ma}: ${e.message}`); }
+  }
+  MON = moi; CHUA_MO = chuaMo;
+  // bỏ khoá lớp không còn trong danh sách (vd đổi học kỳ)
+  Object.keys(chonTay).forEach(k => { const m = MON.find(m => m.ma === k); if (!m || !m.phuong_an.some(p => p.ma_dk === chonTay[k])) delete chonTay[k]; });
+  $("trangThai").textContent = MON.length ? `Đã lấy ${MON.length} môn · dữ liệu lúc ${MON.map(m => m.cap_nhat).sort()[0]}` : "";
+  $("loiLay").textContent = loi.join("\n");
+  $("dsMonDaLay").innerHTML = MON.map(m => `<div><span>${m.ma} · ${m.ten}</span><span>${m.tin_chi} TC · ${m.phuong_an.length} lớp</span></div>`).join("") +
+    CHUA_MO.map(m => `<div style="color:var(--canh)"><span>${m.ma} · chưa mở lớp</span><span title="${m.ly_do || ""}">bấm Làm mới để kiểm tra lại</span></div>`).join("") +
+    (MON.length ? `<div><span>Tổng</span><span>${MON.reduce((s, m) => s + m.tin_chi, 0)} tín chỉ</span></div>` : "");
+  $("btnLay").disabled = $("btnLamMoi").disabled = false;
+  veDieuKien(); capNhatTuan(); tinhLai();
+}
+
+const KHOA_LUU = "lich_hoc_dtu_ke_hoach_v1";
+function taiFile(ten, noiDung) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([noiDung], { type: "text/plain;charset=utf-8" }));
+  a.download = ten; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function giaiMa(s) { const e = document.createElement("textarea"); e.innerHTML = s; return e.value; }
+async function luu() {
+  const pa = PA[paHienTai]; if (!pa) return;
+  const chon = pa.chon.map((pi, mi) => {
+    const m = MON[mi], p = m.phuong_an[pi];
+    return { ma_mon: m.ma, ten: giaiMa(m.ten), tin_chi: m.tin_chi, ma_dk: p.ma_dk, ten_lop: giaiMa(p.ten_lop),
+             du_phong: duPhong(mi, pa.chon).map(x => x.p.ma_dk) };
+  });
+  const bay = new Date().toLocaleString("vi-VN");
+  const maMon = ["# Mỗi dòng một mã đăng ký. Dòng bắt đầu bằng # bị bỏ qua.", `# Tạo bởi Xếp lịch học DTU lúc ${bay}`];
+  chon.forEach(c => { maMon.push(`# ${c.ma_mon} - ${c.ten}`); maMon.push(c.ma_dk); });
+  CHUA_MO.forEach(m => maMon.push(`# ${m.ma} - CHƯA MỞ LỚP`));
+  const duPhongTxt = ["# mã chính -> các mã dự phòng (theo thứ tự ưu tiên), cùng môn, không trùng lịch với các môn khác",
+                      "# định dạng: MÃ_CHÍNH: DỰ_PHÒNG_1, DỰ_PHÒNG_2, ..."];
+  chon.forEach(c => duPhongTxt.push(`${c.ma_dk}: ${c.du_phong.join(", ")}`));
+  taiFile("ma_mon.txt", maMon.join("\n") + "\n");
+  setTimeout(() => taiFile("ma_du_phong.txt", duPhongTxt.join("\n") + "\n"), 400);
+  try {
+    localStorage.setItem(KHOA_LUU, JSON.stringify({
+      nam_hoc: $("namHoc").value, hoc_ky: $("hocKy").value, mon: [...MON, ...CHUA_MO].map(m => m.ma),
+      dieu_kien: { ...dk, bo_het_cho: $("boHetCho").checked, it_ngay: $("itNgay").checked, so_du_phong: +$("soDuPhong").value },
+      chon_tay: chonTay, chon }));
+  } catch (e) {}
+  toast(`Đã tải ma_mon.txt (${chon.length} mã) và ma_du_phong.txt — kế hoạch được nhớ trên trình duyệt này`);
+}
+
+async function moKeHoachCu() {
+  let kh = {};
+  try { kh = JSON.parse(localStorage.getItem(KHOA_LUU) || "{}"); } catch (e) {}
+  if (!kh.mon) return;
+  if ([...$("namHoc").options].some(o => o.value === kh.nam_hoc)) { $("namHoc").value = kh.nam_hoc; await napHocKy(); }
+  if ([...$("hocKy").options].some(o => o.value === kh.hoc_ky)) $("hocKy").value = kh.hoc_ky;
+  $("dsMon").value = kh.mon.join("\n");
+  if (kh.dieu_kien) {
+    Object.assign(dk.gio, kh.dieu_kien.gio || {}); Object.assign(dk.ngay, kh.dieu_kien.ngay || {}); Object.assign(dk.coSo, kh.dieu_kien.coSo || {});
+    $("boHetCho").checked = kh.dieu_kien.bo_het_cho ?? true; $("itNgay").checked = kh.dieu_kien.it_ngay ?? true;
+    $("soDuPhong").value = kh.dieu_kien.so_du_phong ?? 2;
+  }
+  chonTay = Object.fromEntries((kh.chon || []).map(c => [c.ma_mon, c.ma_dk]));
+  Object.assign(chonTay, kh.chon_tay || {});
+  await layLich(false);
+  toast("Đã mở lại kế hoạch lần trước");
+}
+
+$("namHoc").onchange = napHocKy;
+$("btnLay").onclick = () => layLich(false);
+$("btnLamMoi").onclick = () => layLich(true);
+$("btnTruoc").onclick = () => { if (PA.length) { paHienTai = (paHienTai - 1 + PA.length) % PA.length; dangMoDoi = null; hienPA(); } };
+$("btnSau").onclick = () => { if (PA.length) { paHienTai = (paHienTai + 1) % PA.length; dangMoDoi = null; hienPA(); } };
+$("xemTuan").onchange = () => PA.length && veTKB(PA[paHienTai].chon);
+["boHetCho", "itNgay"].forEach(id => $(id).onchange = tinhLai);
+$("soDuPhong").onchange = () => PA.length && veBang(PA[paHienTai].chon);
+$("btnLuu").onclick = luu;
+
+veDieuKien();
+napNamHoc().then(moKeHoachCu).catch(e => $("loiLay").textContent = "Không tải được danh mục: " + e.message);
+</script>
+</body>
+</html>
