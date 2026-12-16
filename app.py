@@ -15,6 +15,7 @@ import html
 import json
 import os
 import re
+import socket
 import threading
 import time
 from collections import defaultdict, deque
@@ -46,6 +47,56 @@ phien.headers["User-Agent"] = "Mozilla/5.0 (lich-hoc-khong-chinh-thuc)"
 _khoa_mang = threading.Lock()
 _lan_cuoi = [0.0]
 
+# DNS của trường hay không trả lời các máy chủ ở nước ngoài (Render), nên tự phân giải
+# qua DNS công cộng, cuối cùng mới dùng IP đã biết. Chứng chỉ HTTPS vẫn được kiểm tra theo tên miền.
+TEN_MIEN = "courses.duytan.edu.vn"
+IP_DA_BIET = "103.7.177.15"
+DNS_CONG_CONG = ("https://dns.google/resolve", "https://cloudflare-dns.com/dns-query")
+_ip_truong = [0.0, IP_DA_BIET]          # (hết hạn lúc, ip)
+_getaddrinfo_goc = socket.getaddrinfo
+
+
+def ip_truong():
+    if time.time() < _ip_truong[0]:
+        return _ip_truong[1]
+    for may in DNS_CONG_CONG:
+        try:
+            r = requests.get(may, params={"name": TEN_MIEN, "type": "A"},
+                             headers={"Accept": "application/dns-json"}, timeout=4)
+            ip = next((a["data"] for a in r.json().get("Answer", []) if a.get("type") == 1), None)
+            if ip:
+                _ip_truong[:] = [time.time() + 3600, ip]
+                return ip
+        except (requests.RequestException, ValueError):
+            continue
+    _ip_truong[0] = time.time() + 300    # tạm dùng IP gần nhất, 5 phút sau hỏi lại
+    return _ip_truong[1]
+
+
+def _getaddrinfo(host, *a, **k):
+    return _getaddrinfo_goc(ip_truong() if host == TEN_MIEN else host, *a, **k)
+
+
+socket.getaddrinfo = _getaddrinfo
+
+
+def loai_loi(e):
+    """Tên ngắn của lỗi mạng, để biết server vướng ở đâu."""
+    if isinstance(e, requests.exceptions.SSLError):
+        return "chung_chi"
+    if isinstance(e, requests.exceptions.ConnectTimeout):
+        return "qua_thoi_gian_ket_noi"
+    if isinstance(e, requests.exceptions.ReadTimeout):
+        return "truong_tra_loi_cham"
+    if isinstance(e, requests.exceptions.HTTPError):
+        return f"http_{e.response.status_code}"
+    t = str(e)
+    for dau, ten in (("NameResolution", "dns"), ("unreachable", "khong_co_duong_mang"),
+                     ("refused", "bi_tu_choi"), ("reset", "bi_ngat"), ("RemoteDisconnected", "bi_ngat")):
+        if dau in t:
+            return ten
+    return type(e).__name__
+
 
 def tai(url, **params):
     """GET tới trường, xếp hàng, cách nhau tối thiểu 0,7 giây."""
@@ -55,7 +106,11 @@ def tai(url, **params):
             time.sleep(cho)
         params["t"] = int(time.time() * 1000)
         try:
-            r = phien.get(url, params=params, timeout=30)
+            try:
+                r = phien.get(url, params=params, timeout=(8, 25))
+            except requests.ConnectionError:            # gồm cả quá thời gian kết nối: thử lại một lần
+                time.sleep(1)
+                r = phien.get(url, params=params, timeout=(8, 25))
         finally:
             _lan_cuoi[0] = time.time()
     r.raise_for_status()
@@ -77,7 +132,12 @@ def lay_cache(khoa, ttl, ham, lam_moi=False):
         tuoi = time.time() - muc[0] if muc else None
         if muc and tuoi < ttl and not (lam_moi and tuoi > TTL_LAM_MOI_TOI_THIEU):
             return muc[1]
-        gt = ham()
+        try:
+            gt = ham()
+        except requests.RequestException:
+            if muc:                                     # mất kết nối tới trường: dùng tạm dữ liệu cũ
+                return muc[1]
+            raise
         with _khoa_cache:
             _cache[khoa] = (time.time(), gt)
             if len(_cache) > 3000:                      # dọn bớt mục cũ nhất
@@ -303,8 +363,9 @@ class XuLy(BaseHTTPRequestHandler):
                 self.tra({"loi": "Không có trang này"}, 404)
         except ValueError as e:
             self.tra({"loi": str(e)}, 400)
-        except requests.RequestException:
-            self.tra({"loi": "Không kết nối được trang của trường, thử lại sau."}, 502)
+        except requests.RequestException as e:
+            print("Lỗi mạng tới trường:", loai_loi(e), e, flush=True)
+            self.tra({"loi": "Không kết nối được trang của trường, thử lại sau.", "nguyen_nhan": loai_loi(e)}, 502)
         except Exception:
             self.tra({"loi": "Lỗi máy chủ"}, 500)
 
